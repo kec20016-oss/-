@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="uk">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Лабораторне заняття 3 - Симулятор об'ємних насосів</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="hero-band">
+      <div class="band-inner hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">Лабораторне заняття 3</p>
+          <h1>Симулятор об'ємних насосів та механізмів їх регулювання</h1>
+          <p class="hero-text">
+            Локальний навчальний стенд для дослідження подачі, тиску,
+            потужності, ККД і побудови підсумкового PDF-звіту.
+          </p>
+          <div class="button-row hero-link-row">
+            <a class="secondary-link-button" href="instruction.html">Інструкція</a>
+            <a class="ghost-link-button" href="variants.html">10 варіантів</a>
+          </div>
+        </div>
+        <div class="hero-stats">
+          <div class="stat-block">
+            <span class="stat-label">Що можна дослідити</span>
+            <strong>Q, p, η, N</strong>
+          </div>
+          <div class="stat-block">
+            <span class="stat-label">Типи насосів</span>
+            <strong>шестеренний, плунжерний, аксіально-поршневий</strong>
+          </div>
+          <div class="stat-block">
+            <span class="stat-label">Результат</span>
+            <strong>журнал дослідів + PDF</strong>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="band">
+        <div class="band-inner simulator-grid">
+          <section class="surface controls-surface">
+            <div class="surface-heading">
+              <h2>Параметри стенда</h2>
+              <p>Задайте тип насоса, спосіб регулювання та робочий режим.</p>
+            </div>
+
+            <div class="form-grid">
+              <label class="field">
+                <span>Тип насоса</span>
+                <select id="pumpType">
+                  <option value="gear">Шестеренний насос</option>
+                  <option value="plunger">Плунжерний насос</option>
+                  <option value="axial">Аксіально-поршневий насос</option>
+                </select>
+              </label>
+
+              <label class="field">
+                <span>Механізм регулювання</span>
+                <select id="regulationMode"></select>
+              </label>
+
+              <label class="field">
+                <span>Частота обертання, об/хв</span>
+                <input id="speed" type="number" min="100" max="3000" step="10" />
+              </label>
+
+              <label class="field">
+                <span>Робочий об'єм, см³/об</span>
+                <input id="displacement" type="number" min="1" max="250" step="1" />
+              </label>
+
+              <label class="field">
+                <span>Тиск нагнітання, МПа</span>
+                <input id="pressure" type="number" min="0.1" max="40" step="0.1" />
+              </label>
+
+              <label class="field">
+                <span>Об'ємні втрати, %</span>
+                <input id="leakage" type="number" min="0" max="20" step="0.5" />
+              </label>
+
+              <label class="field">
+                <span>Механічні втрати, %</span>
+                <input id="mechanicalLoss" type="number" min="0" max="20" step="0.5" />
+              </label>
+
+              <label class="field field-slider">
+                <span id="regulationLabel">Параметр регулювання</span>
+                <input id="regulationValue" type="range" />
+                <strong id="regulationValueDisplay">0</strong>
+              </label>
+            </div>
+
+            <div class="button-row">
+              <button id="addExperimentButton" type="button" class="primary-button">
+                Додати до журналу
+              </button>
+              <button id="runSeriesButton" type="button" class="secondary-button">
+                Додати серію з 5 точок
+              </button>
+              <button id="resetButton" type="button" class="ghost-button">
+                Скинути режим
+              </button>
+            </div>
+          </section>
+
+          <section class="surface results-surface">
+            <div class="surface-heading">
+              <h2>Поточний режим</h2>
+              <p id="modeSummary">Розрахунок робочих характеристик насоса.</p>
+            </div>
+
+            <div class="metrics-grid">
+              <article class="metric">
+                <span>Теоретична подача</span>
+                <strong id="metricTheoreticalFlow">0 л/хв</strong>
+              </article>
+              <article class="metric">
+                <span>Дійсна подача</span>
+                <strong id="metricActualFlow">0 л/хв</strong>
+              </article>
+              <article class="metric">
+                <span>Загальний ККД</span>
+                <strong id="metricEfficiency">0 %</strong>
+              </article>
+              <article class="metric">
+                <span>Потужність приводу</span>
+                <strong id="metricDrivePower">0 кВт</strong>
+              </article>
+            </div>
+
+            <div class="diagram-wrap">
+              <div class="diagram-panel">
+                <h3>Схема насоса і механізму регулювання</h3>
+                <div id="mechanismDiagram" class="diagram-box"></div>
+              </div>
+              <div class="notes-panel">
+                <h3>Пояснення</h3>
+                <p id="mechanismNarrative"></p>
+                <div id="warningBox" class="warning-box"></div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="band accent-band">
+        <div class="band-inner learn-grid">
+          <section class="surface theory-surface">
+            <div class="surface-heading">
+              <h2>Ключові формули</h2>
+              <p>Використовуються для побудови віртуального експерименту.</p>
+            </div>
+            <div class="formula-list">
+              <div class="formula-row">
+                <span class="formula-name">Теоретична подача</span>
+                <code>Qт = q · n · k / 1000</code>
+              </div>
+              <div class="formula-row">
+                <span class="formula-name">Дійсна подача</span>
+                <code>Qд = Qг · ηv</code>
+              </div>
+              <div class="formula-row">
+                <span class="formula-name">Гідравлічна потужність</span>
+                <code>Nг = p · Qд / 60</code>
+              </div>
+              <div class="formula-row">
+                <span class="formula-name">Загальний ККД</span>
+                <code>η = ηv · ηм</code>
+              </div>
+            </div>
+          </section>
+
+          <section class="surface theory-surface">
+            <div class="surface-heading">
+              <h2>Теоретичні відомості</h2>
+              <p>Стислий конспект для пояснювальної частини звіту.</p>
+            </div>
+            <div id="pumpTheory" class="theory-copy"></div>
+          </section>
+
+          <section class="surface theory-surface">
+            <div class="surface-heading">
+              <h2>Оперативні висновки</h2>
+              <p>Автоматично формуються на основі журналу дослідів.</p>
+            </div>
+            <ul id="insightsList" class="insight-list"></ul>
+          </section>
+        </div>
+      </section>
+
+      <section class="band">
+        <div class="band-inner journal-grid">
+          <section class="surface chart-surface">
+            <div class="surface-heading chart-head">
+              <div>
+                <h2>Графік дослідження</h2>
+                <p>Спостерігайте, як змінюються характеристики при різних режимах.</p>
+              </div>
+              <label class="field compact-field">
+                <span>Режим графіка</span>
+                <select id="plotMode">
+                  <option value="flowPressure">Qд від p</option>
+                  <option value="flowSpeed">Qд від n</option>
+                  <option value="efficiencyPressure">η від p</option>
+                  <option value="powerPressure">N від p</option>
+                </select>
+              </label>
+            </div>
+            <canvas id="trendCanvas" class="trend-canvas" width="960" height="360"></canvas>
+          </section>
+
+          <section class="surface table-surface">
+            <div class="surface-heading">
+              <h2>Журнал дослідів</h2>
+              <p>Кожен запис можна використати у фінальному звіті.</p>
+            </div>
+
+            <div class="table-wrap">
+              <table class="journal-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Насос</th>
+                    <th>Регулювання</th>
+                    <th>n, об/хв</th>
+                    <th>p, МПа</th>
+                    <th>Qд, л/хв</th>
+                    <th>η, %</th>
+                    <th>N, кВт</th>
+                  </tr>
+                </thead>
+                <tbody id="journalBody"></tbody>
+              </table>
+            </div>
+
+            <div class="button-row">
+              <button id="removeLastButton" type="button" class="secondary-button">
+                Видалити останній запис
+              </button>
+              <button id="clearJournalButton" type="button" class="ghost-button">
+                Очистити журнал
+              </button>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="band report-band">
+        <div class="band-inner report-grid">
+          <section class="surface report-form-surface">
+            <div class="surface-heading">
+              <h2>Дані для звіту</h2>
+              <p>Заповніть титульний блок та сформуйте PDF наприкінці роботи.</p>
+            </div>
+
+            <div class="form-grid">
+              <label class="field">
+                <span>Студент</span>
+                <input id="studentName" type="text" placeholder="Прізвище Ім'я" />
+              </label>
+
+              <label class="field">
+                <span>Група</span>
+                <input id="studentGroup" type="text" placeholder="Наприклад, ГМ-31" />
+              </label>
+
+              <label class="field">
+                <span>Викладач</span>
+                <input id="teacherName" type="text" placeholder="ПІБ викладача" />
+              </label>
+
+              <label class="field">
+                <span>Дата виконання</span>
+                <input id="reportDate" type="date" />
+              </label>
+            </div>
+
+            <div class="button-row">
+              <button id="previewPdfButton" type="button" class="secondary-button">
+                Попередній перегляд PDF
+              </button>
+              <button id="downloadPdfButton" type="button" class="primary-button">
+                Завантажити PDF
+              </button>
+            </div>
+          </section>
+
+          <section class="surface report-help-surface">
+            <div class="surface-heading">
+              <h2>Що увійде до звіту</h2>
+              <p>Звіт формується без сторонніх сервісів прямо у браузері.</p>
+            </div>
+
+            <ol class="report-list">
+              <li>Тема та мета лабораторного заняття.</li>
+              <li>Коротка характеристика вибраного насоса і механізму регулювання.</li>
+              <li>Таблиця дослідів з основними розрахунковими величинами.</li>
+              <li>Автоматично сформовані висновки.</li>
+              <li>Графік зміни характеристики за журналом вимірювань.</li>
+            </ol>
+
+            <p id="reportStatus" class="report-status">
+              Для генерації PDF додайте хоча б один запис до журналу.
+            </p>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>
